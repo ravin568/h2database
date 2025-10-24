@@ -527,6 +527,19 @@ public class TestTools extends TestDb {
         } catch (SQLException e) {
             assertEquals("08001", e.getSQLState());
         }
+        try {
+            JdbcUtils.getConnection("javax.naming.InitialContext", "ldap://localhost/ds", "sa", "");
+            fail("Expected SQLException: 08001");
+        } catch (SQLException e) {
+            assertEquals("08001", e.getSQLState());
+            assertEquals("Only java scheme is supported for JNDI lookups", e.getMessage());
+        }
+        try {
+            JdbcUtils.getConnection("org.h2.Driver", "jdbc:h2:mem:", "sa", "", null, true);
+            fail("Expected SQLException: " + ErrorCode.REMOTE_DATABASE_NOT_FOUND_1);
+        } catch (SQLException e) {
+            assertEquals(ErrorCode.REMOTE_DATABASE_NOT_FOUND_1, e.getErrorCode());
+        }
     }
 
     private void testWrongServer() throws Exception {
@@ -637,7 +650,7 @@ public class TestTools extends TestDb {
                     "ssl://localhost:9001", "-tcpPassword", "abcdef"});
             assertContains(result, "Shutting down");
             assertThrows(ErrorCode.CONNECTION_BROKEN_1, this).
-            getConnection("jdbc:h2:ssl://localhost:9001/mem:", "sa", "sa");
+                    getConnection("jdbc:h2:ssl://localhost:9001/mem:", "sa", "sa");
 
             result = runServer(0, new String[]{
                     "-ifNotExists", "-web", "-webPort", "9002", "-webAllowOthers", "-webSSL",
@@ -661,7 +674,7 @@ public class TestTools extends TestDb {
             assertContains(result, "Shutting down");
             stop.shutdown();
             assertThrows(ErrorCode.CONNECTION_BROKEN_1, this).
-            getConnection("jdbc:h2:tcp://localhost:9006/mem:", "sa", "sa");
+                    getConnection("jdbc:h2:tcp://localhost:9006/mem:", "sa", "sa");
         } finally {
             shutdownServers();
         }
@@ -716,8 +729,8 @@ public class TestTools extends TestDb {
         prep.setBigDecimal(3, new BigDecimal("10.20"));
         prep.executeUpdate();
         stat.execute("create table test2(id int primary key,\n" +
-                "a real, b double, c bigint,\n" +
-                "d smallint, e boolean, f binary, g date, h time, i timestamp)",
+                        "a real, b double, c bigint,\n" +
+                        "d smallint, e boolean, f binary, g date, h time, i timestamp)",
                 Statement.NO_GENERATED_KEYS);
         prep = conn.prepareStatement(
                 "insert into test2 values(1, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
@@ -1108,8 +1121,8 @@ public class TestTools extends TestDb {
         try {
             deleteDb("test");
             Server tcpServer = Server.createTcpServer("-ifNotExists",
-                            "-baseDir", getBaseDir(),
-                            "-tcpAllowOthers").start();
+                    "-baseDir", getBaseDir(),
+                    "-tcpAllowOthers").start();
             remainingServers.add(tcpServer);
             final int port = tcpServer.getPort();
             conn = getConnection("jdbc:h2:tcp://localhost:"+ port +"/test", "sa", "");
@@ -1119,22 +1132,22 @@ public class TestTools extends TestDb {
                 @Override
                 public void test() throws SQLException {
                     getConnection("jdbc:h2:tcp://localhost:"+ port +"/../test", "sa", "");
-            }};
+                }};
             new AssertThrows(ErrorCode.IO_EXCEPTION_1) {
                 @Override
                 public void test() throws SQLException {
                     getConnection("jdbc:h2:tcp://localhost:"+port+"/../test2/test", "sa", "");
-            }};
+                }};
             new AssertThrows(ErrorCode.WRONG_USER_OR_PASSWORD) {
                 @Override
                 public void test() throws SQLException {
                     Server.shutdownTcpServer("tcp://localhost:"+port, "", true, false);
-            }};
+                }};
             tcpServer.stop();
             Server tcpServerWithPassword = Server.createTcpServer(
-                            "-ifExists",
-                            "-tcpPassword", "abc",
-                            "-baseDir", getBaseDir()).start();
+                    "-ifExists",
+                    "-tcpPassword", "abc",
+                    "-baseDir", getBaseDir()).start();
             final int prt = tcpServerWithPassword.getPort();
             remainingServers.add(tcpServerWithPassword);
             // must not be able to create new db
@@ -1142,19 +1155,19 @@ public class TestTools extends TestDb {
                 @Override
                 public void test() throws SQLException {
                     getConnection("jdbc:h2:tcp://localhost:"+prt+"/test2", "sa", "");
-            }};
+                }};
             new AssertThrows(ErrorCode.REMOTE_DATABASE_NOT_FOUND_1) {
                 @Override
                 public void test() throws SQLException {
                     getConnection("jdbc:h2:tcp://localhost:"+prt+"/test2;ifexists=false", "sa", "");
-            }};
+                }};
             conn = getConnection("jdbc:h2:tcp://localhost:"+prt+"/test", "sa", "");
             conn.close();
             new AssertThrows(ErrorCode.WRONG_USER_OR_PASSWORD) {
                 @Override
                 public void test() throws SQLException {
                     Server.shutdownTcpServer("tcp://localhost:"+prt, "", true, false);
-            }};
+                }};
             conn = getConnection("jdbc:h2:tcp://localhost:"+prt+"/test", "sa", "");
             // conn.close();
             Server.shutdownTcpServer("tcp://localhost:"+prt, "abc", true, false);
@@ -1167,8 +1180,8 @@ public class TestTools extends TestDb {
             // Test filesystem prefix and escape from baseDir
             deleteDb("testSplit");
             server = Server.createTcpServer("-ifNotExists",
-                            "-baseDir", getBaseDir(),
-                            "-tcpAllowOthers").start();
+                    "-baseDir", getBaseDir(),
+                    "-tcpAllowOthers").start();
             final int p = server.getPort();
             conn = getConnection("jdbc:h2:tcp://localhost:"+p+"/split:testSplit", "sa", "");
             conn.close();

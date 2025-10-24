@@ -20,6 +20,7 @@ import javax.sql.DataSource;
 import org.h2.api.CustomDataTypesHandler;
 import org.h2.api.ErrorCode;
 import org.h2.api.JavaObjectSerializer;
+import org.h2.engine.Constants;
 import org.h2.engine.SysProperties;
 import org.h2.jdbc.JdbcConnection;
 import org.h2.message.DbException;
@@ -42,31 +43,31 @@ public class JdbcUtils {
     public static CustomDataTypesHandler customDataTypesHandler;
 
     private static final String[] DRIVERS = {
-        "h2:", "org.h2.Driver",
-        "Cache:", "com.intersys.jdbc.CacheDriver",
-        "daffodilDB://", "in.co.daffodil.db.rmi.RmiDaffodilDBDriver",
-        "daffodil", "in.co.daffodil.db.jdbc.DaffodilDBDriver",
-        "db2:", "com.ibm.db2.jcc.DB2Driver",
-        "derby:net:", "org.apache.derby.jdbc.ClientDriver",
-        "derby://", "org.apache.derby.jdbc.ClientDriver",
-        "derby:", "org.apache.derby.jdbc.EmbeddedDriver",
-        "FrontBase:", "com.frontbase.jdbc.FBJDriver",
-        "firebirdsql:", "org.firebirdsql.jdbc.FBDriver",
-        "hsqldb:", "org.hsqldb.jdbcDriver",
-        "informix-sqli:", "com.informix.jdbc.IfxDriver",
-        "jtds:", "net.sourceforge.jtds.jdbc.Driver",
-        "microsoft:", "com.microsoft.jdbc.sqlserver.SQLServerDriver",
-        "mimer:", "com.mimer.jdbc.Driver",
-        "mysql:", "com.mysql.jdbc.Driver",
-        "odbc:", "sun.jdbc.odbc.JdbcOdbcDriver",
-        "oracle:", "oracle.jdbc.driver.OracleDriver",
-        "pervasive:", "com.pervasive.jdbc.v2.Driver",
-        "pointbase:micro:", "com.pointbase.me.jdbc.jdbcDriver",
-        "pointbase:", "com.pointbase.jdbc.jdbcUniversalDriver",
-        "postgresql:", "org.postgresql.Driver",
-        "sybase:", "com.sybase.jdbc3.jdbc.SybDriver",
-        "sqlserver:", "com.microsoft.sqlserver.jdbc.SQLServerDriver",
-        "teradata:", "com.ncr.teradata.TeraDriver",
+            "h2:", "org.h2.Driver",
+            "Cache:", "com.intersys.jdbc.CacheDriver",
+            "daffodilDB://", "in.co.daffodil.db.rmi.RmiDaffodilDBDriver",
+            "daffodil", "in.co.daffodil.db.jdbc.DaffodilDBDriver",
+            "db2:", "com.ibm.db2.jcc.DB2Driver",
+            "derby:net:", "org.apache.derby.jdbc.ClientDriver",
+            "derby://", "org.apache.derby.jdbc.ClientDriver",
+            "derby:", "org.apache.derby.jdbc.EmbeddedDriver",
+            "FrontBase:", "com.frontbase.jdbc.FBJDriver",
+            "firebirdsql:", "org.firebirdsql.jdbc.FBDriver",
+            "hsqldb:", "org.hsqldb.jdbcDriver",
+            "informix-sqli:", "com.informix.jdbc.IfxDriver",
+            "jtds:", "net.sourceforge.jtds.jdbc.Driver",
+            "microsoft:", "com.microsoft.jdbc.sqlserver.SQLServerDriver",
+            "mimer:", "com.mimer.jdbc.Driver",
+            "mysql:", "com.mysql.jdbc.Driver",
+            "odbc:", "sun.jdbc.odbc.JdbcOdbcDriver",
+            "oracle:", "oracle.jdbc.driver.OracleDriver",
+            "pervasive:", "com.pervasive.jdbc.v2.Driver",
+            "pointbase:micro:", "com.pointbase.me.jdbc.jdbcDriver",
+            "pointbase:", "com.pointbase.jdbc.jdbcUniversalDriver",
+            "postgresql:", "org.postgresql.Driver",
+            "sybase:", "com.sybase.jdbc3.jdbc.SybDriver",
+            "sqlserver:", "com.microsoft.sqlserver.jdbc.SQLServerDriver",
+            "teradata:", "com.ncr.teradata.TeraDriver",
     };
 
     private static boolean allowAllClasses;
@@ -264,15 +265,8 @@ public class JdbcUtils {
      * @return the database connection
      */
     public static Connection getConnection(String driver, String url,
-            String user, String password) throws SQLException {
-        Properties prop = new Properties();
-        if (user != null) {
-            prop.setProperty("user", user);
-        }
-        if (password != null) {
-            prop.setProperty("password", password);
-        }
-        return getConnection(driver, url, prop, null);
+                                           String user, String password) throws SQLException {
+        return getConnection(driver, url, user, password, null, false);
     }
 
     /**
@@ -285,7 +279,7 @@ public class JdbcUtils {
      * @return the database connection
      */
     public static Connection getConnection(String driver, String url, Properties prop,
-            NetworkConnectionInfo networkConnectionInfo) throws SQLException {
+                                           NetworkConnectionInfo networkConnectionInfo) throws SQLException {
         Connection connection = getConnection(driver, url, prop);
         if (networkConnectionInfo != null && connection instanceof JdbcConnection) {
             ((JdbcConnection) connection).getSession().setNetworkConnectionInfo(networkConnectionInfo);
@@ -434,6 +428,59 @@ public class JdbcUtils {
         } catch (Throwable e) {
             throw DbException.get(ErrorCode.DESERIALIZATION_FAILED_1, e, e.toString());
         }
+    }
+
+    public static Connection getConnection(String driver, String url, String user, String password,
+                                           NetworkConnectionInfo networkConnectionInfo, boolean forbidCreation) throws SQLException {
+        if (url.startsWith(Constants.START_URL)) {
+            JdbcConnection connection = new JdbcConnection(url, null, user, password, forbidCreation);
+            if (networkConnectionInfo != null) {
+                connection.getSession().setNetworkConnectionInfo(networkConnectionInfo);
+            }
+            return connection;
+        }
+        if (StringUtils.isNullOrEmpty(driver)) {
+            JdbcUtils.load(url);
+        } else {
+            Class<?> d = loadUserClass(driver);
+            try {
+                if (java.sql.Driver.class.isAssignableFrom(d)) {
+                    Driver driverInstance = (Driver) d.getDeclaredConstructor().newInstance();
+                    Properties prop = new Properties();
+                    if (user != null) {
+                        prop.setProperty("user", user);
+                    }
+                    if (password != null) {
+                        prop.setProperty("password", password);
+                    }
+                    /*
+                     * fix issue #695 with drivers with the same jdbc
+                     * subprotocol in classpath of jdbc drivers (as example
+                     * redshift and postgresql drivers)
+                     */
+                    Connection connection = driverInstance.connect(url, prop);
+                    if (connection != null) {
+                        return connection;
+                    }
+                    throw new SQLException("Driver " + driver + " is not suitable for " + url, "08001");
+                } else if (javax.naming.Context.class.isAssignableFrom(d)) {
+                    if (!url.startsWith("java:")) {
+                        throw new SQLException("Only java scheme is supported for JNDI lookups", "08001");
+                    }
+                    // JNDI context
+                    Context context = (Context) d.getDeclaredConstructor().newInstance();
+                    DataSource ds = (DataSource) context.lookup(url);
+                    if (StringUtils.isNullOrEmpty(user) && StringUtils.isNullOrEmpty(password)) {
+                        return ds.getConnection();
+                    }
+                    return ds.getConnection(user, password);
+                }
+            } catch (Exception e) {
+                throw DbException.toSQLException(e);
+            }
+            // don't know, but maybe it loaded a JDBC Driver
+        }
+        return DriverManager.getConnection(url, user, password);
     }
 
 }

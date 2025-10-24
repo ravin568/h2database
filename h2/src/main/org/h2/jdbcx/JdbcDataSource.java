@@ -157,8 +157,7 @@ public class JdbcDataSource extends TraceObject implements XADataSource,
     @Override
     public Connection getConnection() throws SQLException {
         debugCodeCall("getConnection");
-        return getJdbcConnection(userName,
-                StringUtils.cloneCharArray(passwordChars));
+        return new JdbcConnection(url, null, userName, StringUtils.cloneCharArray(passwordChars), false);
     }
 
     /**
@@ -175,7 +174,7 @@ public class JdbcDataSource extends TraceObject implements XADataSource,
         if (isDebugEnabled()) {
             debugCode("getConnection("+quote(user)+", \"\");");
         }
-        return getJdbcConnection(user, convertToCharArray(password));
+        return new JdbcConnection(url, null, user, password, false);
     }
 
     private JdbcConnection getJdbcConnection(String user, char[] password)
@@ -348,9 +347,9 @@ public class JdbcDataSource extends TraceObject implements XADataSource,
     @Override
     public XAConnection getXAConnection() throws SQLException {
         debugCodeCall("getXAConnection");
-        int id = getNextId(XA_DATA_SOURCE);
-        return new JdbcXAConnection(factory, id, getJdbcConnection(userName,
-                StringUtils.cloneCharArray(passwordChars)));
+        //int id = getNextId(XA_DATA_SOURCE);
+        return new JdbcXAConnection(factory, getNextId(XA_DATA_SOURCE),
+                new JdbcConnection(url, null, userName, StringUtils.cloneCharArray(passwordChars), false));
     }
 
     /**
@@ -367,9 +366,9 @@ public class JdbcDataSource extends TraceObject implements XADataSource,
         if (isDebugEnabled()) {
             debugCode("getXAConnection("+quote(user)+", \"\");");
         }
-        int id = getNextId(XA_DATA_SOURCE);
-        return new JdbcXAConnection(factory, id, getJdbcConnection(user,
-                convertToCharArray(password)));
+        //int id = getNextId(XA_DATA_SOURCE);
+        return new JdbcXAConnection(factory, getNextId(XA_DATA_SOURCE),
+                new JdbcConnection(url, null, user, password, false));
     }
 
     /**

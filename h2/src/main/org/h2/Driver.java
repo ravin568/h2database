@@ -66,7 +66,7 @@ public class Driver implements java.sql.Driver, JdbcDriverBackwardsCompat {
             if (c != null) {
                 return c;
             }
-            return new JdbcConnection(url, info);
+            return new JdbcConnection(url, info, null, null, false);
         } catch (Exception e) {
             throw DbException.toSQLException(e);
         }
