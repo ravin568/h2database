@@ -2,7 +2,8 @@
  * Copyright 2004-2019 H2 Group. Multiple-Licensed under the MPL 2.0,
  * and the EPL 1.0 (https://h2database.com/html/license.html).
  * Initial Developer: H2 Group
- */
+ *//*
+
 package org.h2.build.doclet;
 
 import java.io.IOException;
@@ -15,11 +16,13 @@ import com.sun.javadoc.MethodDoc;
 import com.sun.javadoc.RootDoc;
 import com.sun.javadoc.Tag;
 
+*/
 /**
  * This custom doclet generates resources from javadoc comments.
  * Only comments that contain 'at resource' are included.
  * Only class level and method level comments are supported.
- */
+ *//*
+
 public class ResourceDoclet {
 
     private String destFile = System.getProperty("h2.javadocResourceFile",
@@ -27,13 +30,15 @@ public class ResourceDoclet {
 
     private final SortedProperties resources = new SortedProperties();
 
-    /**
+    */
+/**
      * This method is called by the javadoc framework and is required for all
      * doclets.
      *
      * @param root the root
      * @return true if successful
-     */
+     *//*
+
     public static boolean start(RootDoc root) throws IOException {
         return new ResourceDoclet().startDoc(root);
     }
@@ -130,3 +135,4 @@ public class ResourceDoclet {
     }
 
 }
+*/

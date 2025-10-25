@@ -2,7 +2,8 @@
  * Copyright 2004-2019 H2 Group. Multiple-Licensed under the MPL 2.0,
  * and the EPL 1.0 (https://h2database.com/html/license.html).
  * Initial Developer: H2 Group
- */
+ *//*
+
 package org.h2.build.doclet;
 
 import java.io.BufferedWriter;
@@ -28,10 +29,12 @@ import com.sun.javadoc.Tag;
 import com.sun.javadoc.ThrowsTag;
 import com.sun.javadoc.Type;
 
+*/
 /**
  * This class is a custom doclet implementation to generate the
  * Javadoc for this product.
- */
+ *//*
+
 public class Doclet {
 
     private static final boolean INTERFACES_ONLY = Boolean
@@ -41,13 +44,15 @@ public class Doclet {
     private int errorCount;
     private final HashSet<String> errors = new HashSet<>();
 
-    /**
+    */
+/**
      * This method is called by the javadoc framework and is required for all
      * doclets.
      *
      * @param root the root
      * @return true if successful
-     */
+     *//*
+
     public static boolean start(RootDoc root) throws IOException {
         return new Doclet().startDoc(root);
     }
@@ -576,11 +581,13 @@ public class Doclet {
         return false;
     }
 
-    /**
+    */
+/**
      * Get the language version this doclet supports.
      *
      * @return the language version
-     */
+     *//*
+
     public static LanguageVersion languageVersion() {
         // otherwise, isVarArgs always returns false
         // (which sounds like a bug but is a feature :-)
@@ -588,3 +595,4 @@ public class Doclet {
     }
 
 }
+*/
